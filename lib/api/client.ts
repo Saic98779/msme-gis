@@ -37,10 +37,11 @@ interface ApiOpts {
   /** append query params */
   query?: Record<string, string | number | undefined | null>
   auth?: boolean
+  signal?: AbortSignal
 }
 
 export async function api<T = unknown>(path: string, opts: ApiOpts = {}): Promise<T> {
-  const { method = "GET", body, query, auth = true } = opts
+  const { method = "GET", body, query, auth = true, signal } = opts
   const url = new URL(API_BASE + path, typeof window !== "undefined" ? window.location.origin : "http://localhost")
   if (query) {
     for (const [k, v] of Object.entries(query)) {
@@ -61,6 +62,7 @@ export async function api<T = unknown>(path: string, opts: ApiOpts = {}): Promis
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     })
   } catch (e) {
     throw new ApiError("Network error — could not reach the MSME API.", 0)

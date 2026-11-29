@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Building2, Copy, LayoutGrid, Table2 } from "lucide-react"
+import { Building2, Copy, LayoutGrid, MapPin, Table2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 
 const NAV = [
+  { href: "/map", label: "Map", icon: MapPin },
   { href: "/msme", label: "All MSMEs", icon: Table2 },
   { href: "/duplicates", label: "Duplicates", icon: Copy },
 ]
