@@ -106,7 +106,9 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const size = opts.size ?? 500
   const maxPoints = opts.maxPoints ?? 12000
   const concurrency = opts.concurrency ?? 4
-  const cacheKey = opts.district ? `d:${opts.district}` : "all"
+  // bump the version prefix whenever the point cap / shape changes to
+  // invalidate stale cached sets
+  const cacheKey = `v2:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 
