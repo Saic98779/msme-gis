@@ -13,15 +13,19 @@ export function MsmeMap({
   points,
   onSelect,
   focus,
+  circle,
 }: {
   points: GeoPoint[]
   onSelect?: (p: GeoPoint) => void
   focus?: GeoPoint | null
+  circle?: { lat: number; lng: number; radiusKm: number } | null
 }) {
   const elRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
   const layerRef = useRef<any>(null)
   const canvasRef = useRef<any>(null)
+  const highlightRef = useRef<any>(null)
+  const circleRef = useRef<any>(null)
   const LRef = useRef<any>(null)
   const selRef = useRef(onSelect)
   selRef.current = onSelect
@@ -79,10 +83,10 @@ export function MsmeMap({
     for (const p of points) {
       const m = L.circleMarker([p.lat, p.lng], {
         renderer: canvasRef.current,
-        radius: 2.5,
+        radius: 1,
         weight: 0,
         fillColor: colorOf(p),
-        fillOpacity: 0.85,
+        fillOpacity: 0.9,
       })
       m.on("click", () => selRef.current?.(p))
       layer.addLayer(m)
@@ -95,11 +99,58 @@ export function MsmeMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points])
 
-  // pan to the selected point
+  // pan to + highlight the selected point with a pulsing ring overlay
   useEffect(() => {
     const map = mapRef.current
-    if (map && focus) map.setView([focus.lat, focus.lng], Math.max(map.getZoom(), 13), { animate: true })
+    const L = LRef.current
+    if (!map || !L) return
+    if (highlightRef.current) {
+      map.removeLayer(highlightRef.current)
+      highlightRef.current = null
+    }
+    if (!focus) return
+    const color = colorOf(focus)
+    const icon = L.divIcon({
+      className: "",
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      html:
+        `<div class="map-pulse" style="color:${color}">` +
+        `<span class="map-pulse__ring"></span>` +
+        `<span class="map-pulse__dot" style="background:${color}"></span>` +
+        `</div>`,
+    })
+    highlightRef.current = L.marker([focus.lat, focus.lng], {
+      icon,
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 1000,
+    }).addTo(map)
+    map.setView([focus.lat, focus.lng], Math.max(map.getZoom(), 13), { animate: true })
   }, [focus])
+
+  // radius circle for the "Nearby" view
+  useEffect(() => {
+    const map = mapRef.current
+    const L = LRef.current
+    if (!map || !L) return
+    if (circleRef.current) {
+      map.removeLayer(circleRef.current)
+      circleRef.current = null
+    }
+    if (!circle) return
+    const c = L.circle([circle.lat, circle.lng], {
+      radius: circle.radiusKm * 1000,
+      color: "#2563eb",
+      weight: 2,
+      opacity: 0.9,
+      fillColor: "#3b82f6",
+      fillOpacity: 0.08,
+      interactive: false,
+    }).addTo(map)
+    circleRef.current = c
+    map.fitBounds(c.getBounds(), { padding: [30, 30] })
+  }, [circle])
 
   return <div ref={elRef} className="h-full w-full" />
 }

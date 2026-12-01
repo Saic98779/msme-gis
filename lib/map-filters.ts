@@ -8,8 +8,10 @@ export interface MapFilters {
   status: Set<string> // WORKING | CLOSED | OTHER
   pollution: Set<string> // Green | Orange | White | Red | Unclassified
   social: Set<string>
+  loan: Set<string>
   women: "all" | "yes" | "no"
   exportUnit: "all" | "yes" | "no"
+  industrialPark: "all" | "in" | "out"
   dataSource: Set<string>
   q: string
 }
@@ -22,8 +24,10 @@ export const emptyFilters = (): MapFilters => ({
   status: new Set(),
   pollution: new Set(),
   social: new Set(),
+  loan: new Set(),
   women: "all",
   exportUnit: "all",
+  industrialPark: "all",
   dataSource: new Set(),
   q: "",
 })
@@ -55,6 +59,22 @@ export const pollOf = (p: GeoPoint) => {
 }
 export const statusOf = (p: GeoPoint) => (p.status === "WORKING" ? "WORKING" : p.status === "CLOSED" ? "CLOSED" : "OTHER")
 
+// Loan scheme — upstream has numeric/placeholder junk ("0", "NOT PROVIDED");
+// treat those as "no scheme" so the filter list stays meaningful.
+export const loanOf = (p: GeoPoint): string => {
+  const v = p.loan.trim()
+  if (!v || v === "0" || /^not provided$/i.test(v)) return ""
+  return v
+}
+// Industrial park/estate — map the free-text flag to in / out / unknown.
+export const parkOf = (p: GeoPoint): "in" | "out" | "" => {
+  const v = p.industrialPark.toLowerCase()
+  if (!v) return ""
+  if (v.includes("not in")) return "out"
+  if (v.includes("in ")) return "in"
+  return ""
+}
+
 export function matches(p: GeoPoint, f: MapFilters): boolean {
   if (f.invest.size) {
     const ok = INVEST_BUCKETS.some((b) => f.invest.has(b.key) && b.test(p.investLakhs))
@@ -66,8 +86,10 @@ export function matches(p: GeoPoint, f: MapFilters): boolean {
   if (f.status.size && !f.status.has(statusOf(p))) return false
   if (f.pollution.size && !f.pollution.has(pollOf(p))) return false
   if (f.social.size && !f.social.has(p.social || "Unknown")) return false
+  if (f.loan.size && !f.loan.has(loanOf(p))) return false
   if (f.women !== "all" && (f.women === "yes") !== (p.women === true)) return false
   if (f.exportUnit !== "all" && (f.exportUnit === "yes") !== (p.exportUnit === true)) return false
+  if (f.industrialPark !== "all" && parkOf(p) !== f.industrialPark) return false
   if (f.dataSource.size && !f.dataSource.has(p.dataSource || "Unknown")) return false
   if (f.q.trim()) {
     const q = f.q.trim().toLowerCase()
@@ -76,6 +98,19 @@ export function matches(p: GeoPoint, f: MapFilters): boolean {
   }
   return true
 }
+
+// Great-circle distance between two lat/lng points, in kilometres.
+export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const R = 6371
+  const dLat = ((bLat - aLat) * Math.PI) / 180
+  const dLng = ((bLng - aLng) * Math.PI) / 180
+  const la1 = (aLat * Math.PI) / 180
+  const la2 = (bLat * Math.PI) / 180
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+export const NEARBY_RADII = [5, 10, 25, 50, 100] as const
 
 // Marker colors by MSME classification (matches the legend).
 export const CATEGORY_COLOR: Record<string, string> = {

@@ -8,7 +8,7 @@ import { loadGeoPoints, type GeoPoint, type LoadMeta } from "@/lib/api/geo"
 import { clearCache } from "@/lib/geo-cache"
 import { FilterRail } from "@/components/map/filter-rail"
 import { DetailPanel } from "@/components/map/detail-panel"
-import { emptyFilters, matches, type MapFilters, CATEGORY_COLOR } from "@/lib/map-filters"
+import { emptyFilters, matches, loanOf, type MapFilters, CATEGORY_COLOR } from "@/lib/map-filters"
 
 const MsmeMap = dynamic(() => import("@/components/map/msme-map").then((m) => m.MsmeMap), {
   ssr: false,
@@ -27,6 +27,7 @@ export default function MapPage() {
   const [meta, setMeta] = useState<LoadMeta>({ total: 0, loaded: 0, done: false })
   const [filters, setFilters] = useState<MapFilters>(emptyFilters)
   const [selected, setSelected] = useState<GeoPoint | null>(null)
+  const [nearbyRadius, setNearbyRadius] = useState<number | null>(null)
   const ctrlRef = useRef<AbortController | null>(null)
 
   const load = useCallback((force = false) => {
@@ -73,19 +74,23 @@ export default function MapPage() {
   }, [load])
 
   // option lists derived from loaded data
-  const { sectors, socials, sources } = useMemo(() => {
+  const { sectors, socials, sources, loans } = useMemo(() => {
     const s = new Set<string>()
     const so = new Set<string>()
     const ds = new Set<string>()
+    const ln = new Set<string>()
     for (const p of points) {
       if (p.sector) s.add(p.sector)
       if (p.social) so.add(p.social)
       if (p.dataSource) ds.add(p.dataSource)
+      const l = loanOf(p)
+      if (l) ln.add(l)
     }
     return {
       sectors: [...s].sort(),
       socials: [...so].sort(),
       sources: [...ds].sort(),
+      loans: [...ln].sort(),
     }
   }, [points])
 
@@ -109,10 +114,12 @@ export default function MapPage() {
     filters.q ||
     filters.women !== "all" ||
     filters.exportUnit !== "all" ||
+    filters.industrialPark !== "all" ||
     filters.category.size ||
     filters.status.size ||
     filters.pollution.size ||
     filters.social.size ||
+    filters.loan.size ||
     filters.dataSource.size
 
   const shown = anyFilter ? filtered.length : points.length
@@ -175,10 +182,26 @@ export default function MapPage() {
           sectors={sectors}
           socials={socials}
           sources={sources}
+          loans={loans}
         />
         <div className="relative min-w-0 flex-1">
-          <MsmeMap points={anyFilter ? filtered : points} onSelect={setSelected} focus={selected} />
-          <DetailPanel point={selected} onClose={() => setSelected(null)} />
+          <MsmeMap
+            points={anyFilter ? filtered : points}
+            onSelect={setSelected}
+            focus={selected}
+            circle={selected && nearbyRadius != null ? { lat: selected.lat, lng: selected.lng, radiusKm: nearbyRadius } : null}
+          />
+          <DetailPanel
+            point={selected}
+            points={points}
+            onClose={() => {
+              setSelected(null)
+              setNearbyRadius(null)
+            }}
+            onSelect={setSelected}
+            radiusKm={nearbyRadius}
+            onRadiusChange={setNearbyRadius}
+          />
           {/* legend */}
           <div className="absolute bottom-4 left-4 z-[1000] rounded-lg border bg-card/95 p-3 shadow-lg backdrop-blur">
             <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Map Marker Legend</div>

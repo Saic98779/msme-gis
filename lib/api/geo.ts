@@ -22,6 +22,8 @@ export interface GeoPoint {
   women: boolean | null
   exportUnit: boolean | null
   loan: string
+  industrialPark: string // "In Industrial Estate" | "Not In Industrial Estate" | ""
+  parkName: string
   dataSource: string
   product: string
   rawMaterial: string
@@ -64,6 +66,8 @@ function toPoint(r: Record<string, unknown>): GeoPoint | null {
     women: bool(r.masterWomenEnterprenuer),
     exportUnit: bool(r.catalogueIsUnitExport),
     loan: str(r.catalogueLoanScheme),
+    industrialPark: str(r.catalogueIndustrialPark),
+    parkName: str(r.catalogueIndustryParkName),
     dataSource: str(r.dataSource),
     product: str(r.masterProductName),
     rawMaterial: str(r.masterRawMaterial),
@@ -108,7 +112,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const concurrency = opts.concurrency ?? 4
   // bump the version prefix whenever the point cap / shape changes to
   // invalidate stale cached sets
-  const cacheKey = `v2:${opts.district ? `d:${opts.district}` : "all"}`
+  const cacheKey = `v3:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 
@@ -139,18 +143,31 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   }
   emit(first.content)
 
+  // Fetch one page with retries — the upstream is slow and occasionally times
+  // out; dropping a failed page would silently lose ~500 records (a visible gap
+  // in the loaded total), so retry with backoff before giving up.
+  const RETRIES = 4
+  const fetchPageRetry = async (page: number): Promise<EnterprisePage | null> => {
+    for (let attempt = 0; attempt <= RETRIES; attempt++) {
+      if (opts.signal?.aborted) return null
+      try {
+        return await fetchPage(page, size, opts.district, opts.signal)
+      } catch {
+        if (attempt === RETRIES) return null
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+      }
+    }
+    return null
+  }
+
   // Remaining pages in limited-concurrency batches.
   let next = 2
   const runWorker = async () => {
     while (next <= maxPages && !opts.signal?.aborted && loaded < maxPoints) {
       const page = next++
-      try {
-        const res = await fetchPage(page, size, opts.district, opts.signal)
-        if (opts.signal?.aborted) return
-        emit(res.content)
-      } catch {
-        /* skip failed page */
-      }
+      const res = await fetchPageRetry(page)
+      if (opts.signal?.aborted) return
+      if (res) emit(res.content)
     }
   }
   await Promise.all(Array.from({ length: concurrency }, runWorker))

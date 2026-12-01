@@ -18,9 +18,10 @@ interface Props {
   sectors: string[]
   socials: string[]
   sources: string[]
+  loans: string[]
 }
 
-export function FilterRail({ filters, onChange, onReset, sectors, socials, sources }: Props) {
+export function FilterRail({ filters, onChange, onReset, sectors, socials, sources, loans = [] }: Props) {
   const set = (patch: Partial<MapFilters>) => onChange({ ...filters, ...patch })
   const toggle = (key: keyof MapFilters, v: string) => {
     const cur = new Set(filters[key] as Set<string>)
@@ -156,6 +157,31 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        <Section title="Industrial Park / Estate">
+          <Segmented
+            value={filters.industrialPark}
+            onChange={(v) => set({ industrialPark: v as MapFilters["industrialPark"] })}
+            options={[
+              { key: "all", label: "All" },
+              { key: "in", label: "In Estate" },
+              { key: "out", label: "Outside" },
+            ]}
+          />
+        </Section>
+
+        {loans.length > 0 && (
+          <Section title="Loan Scheme" badge={filters.loan.size ? `${filters.loan.size} selected` : `${loans.length} total`}>
+            <MultiSelect
+              selected={filters.loan}
+              onToggle={(v) => toggle("loan", v)}
+              onClear={() => set({ loan: new Set() })}
+              placeholder="All Loan Schemes"
+              options={loans}
+              format={(s) => s}
+            />
+          </Section>
+        )}
+
         {sources.length > 0 && (
           <Section title="Data Source">
             <ChipWrap>
@@ -249,12 +275,14 @@ function MultiSelect({
   onClear,
   placeholder,
   options,
+  format = cap,
 }: {
   selected: Set<string>
   onToggle: (v: string) => void
   onClear: () => void
   placeholder: string
   options: string[]
+  format?: (s: string) => string
 }) {
   return (
     <div className="space-y-1.5">
@@ -270,7 +298,7 @@ function MultiSelect({
           .filter((o) => !selected.has(o))
           .map((o) => (
             <option key={o} value={o}>
-              {cap(o)}
+              {format(o)}
             </option>
           ))}
       </select>
@@ -282,7 +310,7 @@ function MultiSelect({
               onClick={() => onToggle(v)}
               className="flex items-center gap-1 rounded bg-sidebar-primary/20 px-1.5 py-0.5 text-[11px] text-sidebar-foreground transition-colors hover:bg-sidebar-primary/30"
             >
-              {cap(v)}
+              {format(v)}
               <X className="size-3 opacity-70" />
             </button>
           ))}
