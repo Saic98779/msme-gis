@@ -285,6 +285,8 @@ function UnitTab({ p }: { p: GeoPoint }) {
 
         <Link
           href={`/msme?unitName=${encodeURIComponent(p.name)}`}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           <ExternalLink className="size-3.5" /> Open in records
