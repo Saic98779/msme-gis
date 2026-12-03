@@ -112,7 +112,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const concurrency = opts.concurrency ?? 4
   // bump the version prefix whenever the point cap / shape changes to
   // invalidate stale cached sets
-  const cacheKey = `v3:${opts.district ? `d:${opts.district}` : "all"}`
+  const cacheKey = `v4:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 

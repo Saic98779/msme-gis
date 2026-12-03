@@ -47,8 +47,8 @@ export default function MapPage() {
       }
     }
     loadGeoPoints({
-      maxPoints: 40000, // cover the full geocoded set (~38.4k)
-      size: 500,
+      maxPoints: 80000, // cover the full geocoded set (~74.7k)
+      size: 1000,
       concurrency: 6,
       force,
       signal: ctrl.signal,
