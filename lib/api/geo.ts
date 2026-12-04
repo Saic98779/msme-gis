@@ -1,6 +1,7 @@
 import { api } from "./client"
 import type { EnterprisePage } from "../types"
 import { getCache, setCache } from "../geo-cache"
+import { canonSector } from "../map-filters"
 
 // Geocoded points for the map view.
 // The backend exposes lat/lng on a subset of records; we query only those
@@ -57,7 +58,7 @@ function toPoint(r: Record<string, unknown>): GeoPoint | null {
     lng,
     district: str(r.masterDistrict).toUpperCase(),
     mandal: str(r.masterMandal),
-    sector: str(r.masterSector),
+    sector: canonSector(str(r.masterSector)),
     category: str(r.masterMsmeCategory).toUpperCase(),
     investLakhs: Number(r.masterInvestmentLakhs) || 0,
     status: str(r.cataloguePresentStatus).toUpperCase(),
@@ -112,7 +113,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const concurrency = opts.concurrency ?? 4
   // bump the version prefix whenever the point cap / shape changes to
   // invalidate stale cached sets
-  const cacheKey = `v6:${opts.district ? `d:${opts.district}` : "all"}`
+  const cacheKey = `v7:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 

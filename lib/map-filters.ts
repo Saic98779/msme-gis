@@ -66,6 +66,40 @@ export const loanOf = (p: GeoPoint): string => {
   if (!v || v === "0" || /^not provided$/i.test(v)) return ""
   return v
 }
+// Sector — upstream sends the same sector in inconsistent casing
+// (e.g. "IT SERVICES" vs "IT Services"), which would otherwise show as two
+// separate options in the filter. Canonicalize case-insensitively against the
+// known sector vocabulary so each sector appears once; anything unrecognized
+// passes through unchanged (trimmed).
+const SECTOR_CANON = [
+  "Aerospace and Defence",
+  "Agro based incl Cold Storages",
+  "Automobile",
+  "Beverages",
+  "Cement, Cement & Concrete Products, Fly Ash Bricks",
+  "Electrical and Electronic Products",
+  "Engineering",
+  "Fertilizers Organic and Inorganic, Pesticides, Insecticides, and Other Related",
+  "Food Processing",
+  "Granite and Stone Crushing",
+  "IT Services",
+  "Logistics & Warehousing",
+  "Paper and Printing",
+  "Pharmaceuticals and Chemicals",
+  "Plastic and Rubber",
+  "R&D",
+  "Retail, Trading & Services",
+  "Solar and Other Renewable Energy",
+  "Textiles",
+  "Thermal Power Plant",
+  "Wood and Leather",
+]
+const SECTOR_BY_KEY = new Map(SECTOR_CANON.map((s) => [s.toLowerCase(), s]))
+export const canonSector = (raw: string): string => {
+  const v = (raw ?? "").trim()
+  return SECTOR_BY_KEY.get(v.toLowerCase()) ?? v
+}
+
 // Industrial park/estate — map the free-text flag to in / out / unknown.
 export const parkOf = (p: GeoPoint): "in" | "out" | "" => {
   const v = p.industrialPark.toLowerCase()
