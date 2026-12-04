@@ -48,8 +48,11 @@ export default function MapPage() {
     }
     loadGeoPoints({
       maxPoints: 80000, // cover the full geocoded set (~74.7k)
-      size: 1000,
-      concurrency: 6,
+      // smaller pages + lower concurrency: the upstream is slow and drops
+      // connections when hit with 6 parallel large requests, which lost a
+      // whole page per run. Easing off trades a little speed for completeness.
+      size: 500,
+      concurrency: 4,
       force,
       signal: ctrl.signal,
       onBatch: (pts, m) => {

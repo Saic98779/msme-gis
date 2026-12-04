@@ -112,7 +112,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const concurrency = opts.concurrency ?? 4
   // bump the version prefix whenever the point cap / shape changes to
   // invalidate stale cached sets
-  const cacheKey = `v4:${opts.district ? `d:${opts.district}` : "all"}`
+  const cacheKey = `v6:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 
@@ -146,7 +146,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   // Fetch one page with retries — the upstream is slow and occasionally times
   // out; dropping a failed page would silently lose ~500 records (a visible gap
   // in the loaded total), so retry with backoff before giving up.
-  const RETRIES = 4
+  const RETRIES = 6
   const fetchPageRetry = async (page: number): Promise<EnterprisePage | null> => {
     for (let attempt = 0; attempt <= RETRIES; attempt++) {
       if (opts.signal?.aborted) return null
@@ -154,13 +154,17 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
         return await fetchPage(page, size, opts.district, opts.signal)
       } catch {
         if (attempt === RETRIES) return null
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+        // longer, capped backoff — the upstream is slow (~10-15s/page) and
+        // sheds connections under load; give it room to recover before retrying
+        await new Promise((r) => setTimeout(r, Math.min(600 * (attempt + 1), 4000)))
       }
     }
     return null
   }
 
-  // Remaining pages in limited-concurrency batches.
+  // Remaining pages in limited-concurrency batches. Track pages that still
+  // failed after retries so we can reconcile them afterwards.
+  const failed: number[] = []
   let next = 2
   const runWorker = async () => {
     while (next <= maxPages && !opts.signal?.aborted && loaded < maxPoints) {
@@ -168,9 +172,21 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
       const res = await fetchPageRetry(page)
       if (opts.signal?.aborted) return
       if (res) emit(res.content)
+      else failed.push(page)
     }
   }
   await Promise.all(Array.from({ length: concurrency }, runWorker))
+
+  // Reconciliation pass — the upstream sheds a connection under the parallel
+  // load, so a page occasionally exhausts its retries mid-run (one ~500-row
+  // gap). Re-fetch those pages serially now that the parallel load is done and
+  // the backend is idle; one slow page at a time almost always succeeds.
+  for (const page of failed) {
+    if (opts.signal?.aborted || loaded >= maxPoints) break
+    const res = await fetchPageRetry(page)
+    if (res) emit(res.content)
+  }
+
   if (!opts.signal?.aborted) {
     // Persist the full set for next time (fire-and-forget).
     void setCache(cacheKey, acc, total)
