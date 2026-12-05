@@ -113,7 +113,7 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   const concurrency = opts.concurrency ?? 4
   // bump the version prefix whenever the point cap / shape changes to
   // invalidate stale cached sets
-  const cacheKey = `v7:${opts.district ? `d:${opts.district}` : "all"}`
+  const cacheKey = `v8:${opts.district ? `d:${opts.district}` : "all"}`
   let loaded = 0
   const acc: GeoPoint[] = []
 
@@ -127,8 +127,12 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
     }
   }
 
-  // Page 1 up front — gives us totalElements / totalPages.
-  const first = await fetchPage(1, size, opts.district, opts.signal)
+  // The upstream pager is ZERO-BASED (Spring Pageable): page 0 is the first
+  // page, and requesting page N returns the (N+1)th page. Paging from 1 would
+  // silently skip the entire first page (= `size` records) every load — that
+  // was the long-standing "missing ~1000 rows" gap. So we start at page 0 and
+  // fetch pages 0 .. maxPages-1.
+  const first = await fetchPage(0, size, opts.district, opts.signal)
   if (opts.signal?.aborted) return
   const total = Number(first.totalElements ?? 0)
   const totalPages = Number(first.totalPages ?? 1)
@@ -166,9 +170,9 @@ export async function loadGeoPoints(opts: LoadOpts): Promise<void> {
   // Remaining pages in limited-concurrency batches. Track pages that still
   // failed after retries so we can reconcile them afterwards.
   const failed: number[] = []
-  let next = 2
+  let next = 1 // page 0 already fetched above; remaining are 1 .. maxPages-1
   const runWorker = async () => {
-    while (next <= maxPages && !opts.signal?.aborted && loaded < maxPoints) {
+    while (next < maxPages && !opts.signal?.aborted && loaded < maxPoints) {
       const page = next++
       const res = await fetchPageRetry(page)
       if (opts.signal?.aborted) return
