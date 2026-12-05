@@ -50,18 +50,16 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        {/* 1. Global search (unit / entrepreneur) */}
         <Section title="Search">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-sidebar-muted" />
-            <input
-              value={filters.q}
-              onChange={(e) => set({ q: e.target.value })}
-              placeholder="Unit / product / raw material"
-              className="w-full rounded-md border border-sidebar-border bg-sidebar-accent/40 py-1.5 pl-8 pr-2 text-xs outline-none placeholder:text-sidebar-muted focus:border-sidebar-primary"
-            />
-          </div>
+          <SearchInput
+            value={filters.q}
+            onChange={(v) => set({ q: v })}
+            placeholder="Unit name / entrepreneur"
+          />
         </Section>
 
+        {/* 2. Investment range */}
         <Section title="Investment Range">
           <button
             onClick={() => set({ invest: new Set() })}
@@ -83,6 +81,7 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           </div>
         </Section>
 
+        {/* 3. Districts */}
         <Section title="District" badge={filters.district.size ? `${filters.district.size} selected` : `${DISTRICTS.length} districts`}>
           <MultiSelect
             selected={filters.district}
@@ -93,6 +92,7 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        {/* 4. Sectors */}
         <Section title="Industrial Sector" badge={filters.sector.size ? `${filters.sector.size} selected` : `${sectors.length} total`}>
           <MultiSelect
             selected={filters.sector}
@@ -103,6 +103,7 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        {/* 5. MSME classification */}
         <Section title="MSME Classification">
           <ChipWrap>
             {CATEGORIES.map((c) => (
@@ -113,26 +114,7 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           </ChipWrap>
         </Section>
 
-        <Section title="Operating Status">
-          <ChipWrap>
-            {STATUSES.map((s) => (
-              <Chip key={s.key} active={filters.status.has(s.key)} onClick={() => toggle("status", s.key)}>
-                {s.label}
-              </Chip>
-            ))}
-          </ChipWrap>
-        </Section>
-
-        <Section title="Pollution Category">
-          <ChipWrap>
-            {POLLUTION.map((p) => (
-              <Chip key={p} active={filters.pollution.has(p)} onClick={() => toggle("pollution", p)}>
-                {p}
-              </Chip>
-            ))}
-          </ChipWrap>
-        </Section>
-
+        {/* 6. Women entrepreneur */}
         <Section title="Women Entrepreneur">
           <Segmented
             value={filters.women}
@@ -145,6 +127,20 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        {/* 7. Social category */}
+        {socials.length > 0 && (
+          <Section title="Social Category">
+            <ChipWrap>
+              {socials.map((s) => (
+                <Chip key={s} active={filters.social.has(s)} onClick={() => toggle("social", s)}>
+                  {s}
+                </Chip>
+              ))}
+            </ChipWrap>
+          </Section>
+        )}
+
+        {/* 8. Export unit */}
         <Section title="Export Unit">
           <Segmented
             value={filters.exportUnit}
@@ -157,6 +153,7 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        {/* 9. Industrial park / estate */}
         <Section title="Industrial Park / Estate">
           <Segmented
             value={filters.industrialPark}
@@ -169,6 +166,18 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           />
         </Section>
 
+        {/* 10. Pollution category */}
+        <Section title="Pollution Category">
+          <ChipWrap>
+            {POLLUTION.map((p) => (
+              <Chip key={p} active={filters.pollution.has(p)} onClick={() => toggle("pollution", p)}>
+                {p}
+              </Chip>
+            ))}
+          </ChipWrap>
+        </Section>
+
+        {/* 11. Loan scheme */}
         {loans.length > 0 && (
           <Section title="Loan Scheme" badge={filters.loan.size ? `${filters.loan.size} selected` : `${loans.length} total`}>
             <MultiSelect
@@ -182,6 +191,18 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           </Section>
         )}
 
+        {/* 12. Operating status */}
+        <Section title="Operating Status">
+          <ChipWrap>
+            {STATUSES.map((s) => (
+              <Chip key={s.key} active={filters.status.has(s.key)} onClick={() => toggle("status", s.key)}>
+                {s.label}
+              </Chip>
+            ))}
+          </ChipWrap>
+        </Section>
+
+        {/* 13. Data sources */}
         {sources.length > 0 && (
           <Section title="Data Source">
             <ChipWrap>
@@ -194,17 +215,22 @@ export function FilterRail({ filters, onChange, onReset, sectors, socials, sourc
           </Section>
         )}
 
-        {socials.length > 0 && (
-          <Section title="Social Category">
-            <ChipWrap>
-              {socials.map((s) => (
-                <Chip key={s} active={filters.social.has(s)} onClick={() => toggle("social", s)}>
-                  {s}
-                </Chip>
-              ))}
-            </ChipWrap>
-          </Section>
-        )}
+        {/* dedicated product + raw-material searches */}
+        <Section title="Product Name">
+          <SearchInput
+            value={filters.product}
+            onChange={(v) => set({ product: v })}
+            placeholder="e.g. Rice, Bricks, Granite…"
+          />
+        </Section>
+
+        <Section title="Raw Material">
+          <SearchInput
+            value={filters.rawMaterial}
+            onChange={(v) => set({ rawMaterial: v })}
+            placeholder="e.g. Paddy, Iron, Cotton…"
+          />
+        </Section>
       </div>
     </div>
   )
@@ -218,6 +244,20 @@ function Section({ title, badge, children }: { title: string; badge?: string; ch
         {badge && <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-[10px] text-sidebar-muted">{badge}</span>}
       </div>
       {children}
+    </div>
+  )
+}
+
+function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-sidebar-muted" />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-md border border-sidebar-border bg-sidebar-accent/40 py-1.5 pl-8 pr-2 text-xs outline-none placeholder:text-sidebar-muted focus:border-sidebar-primary"
+      />
     </div>
   )
 }

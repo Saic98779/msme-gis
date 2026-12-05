@@ -239,12 +239,11 @@ function UnitTab({ p }: { p: GeoPoint }) {
       <div className="space-y-4 p-4 text-sm">
         <div>
           <span
-            className="mb-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
+            className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
             style={{ background: colorOf(p) }}
           >
             {catOf(p)}
           </span>
-          <p className="text-xs text-muted-foreground">{dash(p.entrepreneur)}</p>
         </div>
 
         <Group icon={MapPin} title="Location">
@@ -264,6 +263,7 @@ function UnitTab({ p }: { p: GeoPoint }) {
         </Group>
 
         <Group icon={User} title="Profile">
+          <Row k="Entrepreneur" v={dash(p.entrepreneur)} />
           <Row k="Social category" v={dash(p.social)} />
           <Row k="Women-led" v={yn(p.women)} />
           <Row k="Export unit" v={yn(p.exportUnit)} />

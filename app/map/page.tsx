@@ -115,6 +115,8 @@ export default function MapPage() {
     filters.district.size ||
     filters.sector.size ||
     filters.q ||
+    filters.product ||
+    filters.rawMaterial ||
     filters.women !== "all" ||
     filters.exportUnit !== "all" ||
     filters.industrialPark !== "all" ||

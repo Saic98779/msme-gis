@@ -13,7 +13,9 @@ export interface MapFilters {
   exportUnit: "all" | "yes" | "no"
   industrialPark: "all" | "in" | "out"
   dataSource: Set<string>
-  q: string
+  q: string // global: unit name / entrepreneur
+  product: string // product name search
+  rawMaterial: string // raw material search
 }
 
 export const emptyFilters = (): MapFilters => ({
@@ -30,6 +32,8 @@ export const emptyFilters = (): MapFilters => ({
   industrialPark: "all",
   dataSource: new Set(),
   q: "",
+  product: "",
+  rawMaterial: "",
 })
 
 // Investment buckets (masterInvestmentLakhs is in ₹ lakhs; 1 Cr = 100 L).
@@ -127,9 +131,13 @@ export function matches(p: GeoPoint, f: MapFilters): boolean {
   if (f.dataSource.size && !f.dataSource.has(p.dataSource || "Unknown")) return false
   if (f.q.trim()) {
     const q = f.q.trim().toLowerCase()
-    const hay = `${p.name} ${p.product} ${p.rawMaterial} ${p.entrepreneur}`.toLowerCase()
+    // global search covers unit name + entrepreneur; product / raw material
+    // have their own dedicated search fields
+    const hay = `${p.name} ${p.entrepreneur}`.toLowerCase()
     if (!hay.includes(q)) return false
   }
+  if (f.product.trim() && !p.product.toLowerCase().includes(f.product.trim().toLowerCase())) return false
+  if (f.rawMaterial.trim() && !p.rawMaterial.toLowerCase().includes(f.rawMaterial.trim().toLowerCase())) return false
   return true
 }
 
